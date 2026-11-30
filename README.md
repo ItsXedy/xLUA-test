@@ -1,7 +1,19 @@
 just a comp of things slop
 run this to load the menu
+
+### This UI you're running right now
 ```
 loadstring(game:HttpGet("https://raw.githubusercontent.com/ItsXedy/xLUA-test/refs/heads/loader/Xed%20MENU.lua"))()
+```
+
+### Infinite Yield (latest always)
+```
+loadstring(game:HttpGet("https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source"))()
+```
+
+### DEX++ (Chillz, latest always)
+```
+loadstring(game:HttpGet("https://github.com/AZYsGithub/DexPlusPlus/releases/latest/download/out.lua"))()
 ```
 
 ### vulnerable
