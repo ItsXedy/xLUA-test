@@ -461,7 +461,11 @@ local function farm_playtime_rewards()
 end
 
 local function park_in_afk_zone()
-    log_status("[afk] scanning...")
+    log_status("[afk] waiting for character...")
+    local char = get_char()
+    local hrp = char:WaitForChild("HumanoidRootPart")
+
+    log_status("[afk] scanning for AFKZONE...")
     local start = os.clock()
     local zone_part = nil
     while os.clock() - start < 30 and State.afk_zone do
@@ -473,15 +477,22 @@ local function park_in_afk_zone()
         task.wait(1)
     end
 
+    if not State.afk_zone then return end
+
     if not zone_part then
         log_status("[afk] no AFKZONE (TP near first)")
+        State.afk_zone = false
+        save_settings()
+        if ToggleUpdaters.afk_zone then ToggleUpdaters.afk_zone() end
         return
     end
 
-    local char = get_char()
-    local hrp = char.HumanoidRootPart
     local pin_cframe = zone_part.CFrame
+    hrp.CFrame = pin_cframe
     log_status("[afk] pinned")
+
+    if Connections.afk_hb then Connections.afk_hb:Disconnect() end
+    if Connections.afk_respawn then Connections.afk_respawn:Disconnect() end
 
     Connections.afk_hb = run_service.Heartbeat:Connect(function()
         if not State.afk_zone then return end
@@ -490,14 +501,16 @@ local function park_in_afk_zone()
             State.afk_zone = false
             save_settings()
             if ToggleUpdaters.afk_zone then ToggleUpdaters.afk_zone() end
+            if Connections.afk_hb then Connections.afk_hb:Disconnect() end
+            if Connections.afk_respawn then Connections.afk_respawn:Disconnect() end
             log_status("[afk] target reached")
             return
         end
         if hrp and hrp.Parent then
             hrp.CFrame = pin_cframe
         else
-            char = get_char()
-            hrp = char.HumanoidRootPart
+            char = local_player.Character
+            hrp = char and char:FindFirstChild("HumanoidRootPart")
         end
     end)
 
@@ -506,8 +519,15 @@ local function park_in_afk_zone()
         char = new_char
         hrp = new_char:WaitForChild("HumanoidRootPart")
         task.wait(0.2)
-        hrp.CFrame = pin_cframe
+        if State.afk_zone and hrp and hrp.Parent then
+            hrp.CFrame = pin_cframe
+        end
     end)
+
+    -- Keep coroutine alive while pinned so start_routine doesn't think the task finished
+    while State.afk_zone do
+        task.wait(1)
+    end
 end
 
 -- === Compact UI Construction ===
@@ -738,7 +758,7 @@ local function create_toggle(label_text, state_key, on_start, on_stop)
         sync_visual()
         if State[state_key] then
             start_routine()
-        else
+       else
             if Threads[state_key] then pcall(task.cancel, Threads[state_key]) end
             if on_stop then on_stop() end
             log_status(label_text .. " off")
