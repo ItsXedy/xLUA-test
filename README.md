@@ -35,3 +35,8 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/ItsXedy/xLUA-test/ref
 ```
 loadstring(game:HttpGet("https://raw.githubusercontent.com/ItsXedy/xLUA-test/refs/heads/main/OrbitAutoPlay.lua"))()
 ```
+
+### AnimationGemFarmUI (add it in auto exec)
+```
+loadstring(game:HttpGet("https://raw.githubusercontent.com/ItsXedy/xLUA-test/refs/heads/main/AnimationGemFarmUI"))()
+```
