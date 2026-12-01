@@ -1,10 +1,12 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterPlayer = game:GetService("StarterPlayer")
 local MarketplaceService = game:GetService("MarketplaceService")
 local CoreGui = game:GetService("CoreGui")
 
 local localPlayer = Players.LocalPlayer
 local playerGui = localPlayer:WaitForChild("PlayerGui")
+local starterPlayerScripts = StarterPlayer:WaitForChild("StarterPlayerScripts")
 
 local hasFs = (typeof(writefile) == "function") and (typeof(makefolder) == "function")
 local decompileFn = (typeof(decompile) == "function" and decompile)
@@ -215,14 +217,19 @@ local function runFileDump(customName, baseFolder, scopeMode, statusLabel)
 
 	local stats = { files = 0, remotes = 0, scripts = 0 }
 
-	if scopeMode == "ReplicatedStorage" or scopeMode == "Both" then
+	if scopeMode == "ReplicatedStorage" or scopeMode == "All" then
 		statusLabel.Text = "Dumping ReplicatedStorage files..."
 		dumpTreeToFiles(ReplicatedStorage, outputRoot .. "/ReplicatedStorage", stats)
 	end
 
-	if scopeMode == "PlayerGui" or scopeMode == "Both" then
+	if scopeMode == "PlayerGui" or scopeMode == "All" then
 		statusLabel.Text = "Dumping UI (PlayerGui) files..."
 		dumpTreeToFiles(playerGui, outputRoot .. "/PlayerGui", stats)
+	end
+
+	if scopeMode == "StarterPlayerScripts" or scopeMode == "All" then
+		statusLabel.Text = "Dumping StarterPlayerScripts files..."
+		dumpTreeToFiles(starterPlayerScripts, outputRoot .. "/StarterPlayerScripts", stats)
 	end
 
 	statusLabel.Text = string.format(
@@ -243,8 +250,8 @@ if not screenGui.Parent then
 end
 
 local frame = Instance.new("Frame")
-frame.Size = UDim2.new(0, 380, 0, 305)
-frame.Position = UDim2.new(0.5, -190, 0.5, -152)
+frame.Size = UDim2.new(0, 380, 0, 345)
+frame.Position = UDim2.new(0.5, -190, 0.5, -172)
 frame.BackgroundColor3 = Color3.fromRGB(26, 28, 34)
 frame.BorderSizePixel = 0
 frame.Active = true
@@ -259,10 +266,10 @@ local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1, -20, 0, 30)
 title.Position = UDim2.new(0, 10, 0, 8)
 title.BackgroundTransparency = 1
-title.Text = "File & Folder Dumper (RS + UI + Remotes)"
+title.Text = "File & Folder Dumper (RS + UI + SPS + Remotes)"
 title.TextColor3 = Color3.fromRGB(240, 244, 248)
 title.Font = Enum.Font.GothamBold
-title.TextSize = 14
+title.TextSize = 13
 title.TextXAlignment = Enum.TextXAlignment.Left
 title.Parent = frame
 
@@ -290,26 +297,27 @@ dirBox.TextSize = 13
 dirBox.ClearTextOnFocus = false
 dirBox.Parent = frame
 
--- Scope selector buttons: PlayerGui Only | ReplicatedStorage Only | Both
-local selectedScope = "Both"
+-- Scope selector buttons: PlayerGui | RS | StarterPlayerScripts | All
+local selectedScope = "All"
 local scopeModes = {
-	{ id = "PlayerGui", label = "PlayerGui Only" },
+	{ id = "PlayerGui", label = "PlayerGui" },
 	{ id = "ReplicatedStorage", label = "RS Only" },
-	{ id = "Both", label = "Both" },
+	{ id = "StarterPlayerScripts", label = "StarterPlayerScripts" },
+	{ id = "All", label = "All" },
 }
 local scopeButtons = {}
 
-local scopeRow = Instance.new("Frame")
-scopeRow.Size = UDim2.new(1, -20, 0, 32)
-scopeRow.Position = UDim2.new(0, 10, 0, 118)
-scopeRow.BackgroundTransparency = 1
-scopeRow.Parent = frame
+local scopeGrid = Instance.new("Frame")
+scopeGrid.Size = UDim2.new(1, -20, 0, 62)
+scopeGrid.Position = UDim2.new(0, 10, 0, 118)
+scopeGrid.BackgroundTransparency = 1
+scopeGrid.Parent = frame
 
-local rowLayout = Instance.new("UIListLayout")
-rowLayout.FillDirection = Enum.FillDirection.Horizontal
-rowLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-rowLayout.Padding = UDim.new(0, 6)
-rowLayout.Parent = scopeRow
+local gridLayout = Instance.new("UIGridLayout")
+gridLayout.CellSize = UDim2.new(0.5, -3, 0, 28)
+gridLayout.CellPadding = UDim2.new(0, 6, 0, 6)
+gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
+gridLayout.Parent = scopeGrid
 
 local function refreshScopeButtons()
 	for _, item in ipairs(scopeButtons) do
@@ -319,15 +327,15 @@ local function refreshScopeButtons()
 	end
 end
 
-for _, mode in ipairs(scopeModes) do
+for idx, mode in ipairs(scopeModes) do
 	local btn = Instance.new("TextButton")
-	btn.Size = UDim2.new(1 / 3, -4, 1, 0)
+	btn.LayoutOrder = idx
 	btn.BackgroundColor3 = Color3.fromRGB(44, 48, 58)
 	btn.TextColor3 = Color3.fromRGB(185, 195, 210)
 	btn.Text = mode.label
 	btn.Font = Enum.Font.GothamBold
 	btn.TextSize = 11
-	btn.Parent = scopeRow
+	btn.Parent = scopeGrid
 
 	local btnCorner = Instance.new("UICorner")
 	btnCorner.CornerRadius = UDim.new(0, 6)
@@ -344,7 +352,7 @@ refreshScopeButtons()
 
 local preview = Instance.new("TextLabel")
 preview.Size = UDim2.new(1, -20, 0, 32)
-preview.Position = UDim2.new(0, 10, 0, 156)
+preview.Position = UDim2.new(0, 10, 0, 188)
 preview.BackgroundTransparency = 1
 preview.TextColor3 = Color3.fromRGB(165, 175, 190)
 preview.Font = Enum.Font.Code
@@ -364,7 +372,7 @@ updatePreview()
 
 local dumpBtn = Instance.new("TextButton")
 dumpBtn.Size = UDim2.new(1, -20, 0, 38)
-dumpBtn.Position = UDim2.new(0, 10, 0, 196)
+dumpBtn.Position = UDim2.new(0, 10, 0, 228)
 dumpBtn.BackgroundColor3 = Color3.fromRGB(64, 130, 246)
 dumpBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 dumpBtn.Text = "Dump Files & Folders"
@@ -373,8 +381,8 @@ dumpBtn.TextSize = 13
 dumpBtn.Parent = frame
 
 local statusLabel = Instance.new("TextLabel")
-statusLabel.Size = UDim2.new(1, -20, 0, 44)
-statusLabel.Position = UDim2.new(0, 10, 0, 242)
+statusLabel.Size = UDim2.new(1, -20, 0, 56)
+statusLabel.Position = UDim2.new(0, 10, 0, 274)
 statusLabel.BackgroundTransparency = 1
 statusLabel.TextColor3 = Color3.fromRGB(140, 220, 165)
 statusLabel.Font = Enum.Font.Gotham
@@ -386,12 +394,23 @@ statusLabel.Text = hasFs
 	or "Warning: writefile/makefolder missing."
 statusLabel.Parent = frame
 
+local isDumping = false
 dumpBtn.MouseButton1Click:Connect(function()
+	if isDumping then
+		return
+	end
+	isDumping = true
 	dumpBtn.Active = false
 	dumpBtn.Text = "Dumping..."
 	task.spawn(function()
-		runFileDump(nameBox.Text, dirBox.Text, selectedScope, statusLabel)
+		local ok, err = pcall(function()
+			runFileDump(nameBox.Text, dirBox.Text, selectedScope, statusLabel)
+		end)
+		if not ok then
+			statusLabel.Text = "Dump error: " .. tostring(err)
+		end
 		dumpBtn.Text = "Dump Files & Folders"
 		dumpBtn.Active = true
+		isDumping = false
 	end)
 end)
