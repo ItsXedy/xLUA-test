@@ -38,5 +38,5 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/ItsXedy/xLUA-test/ref
 
 ### AnimationGemFarmUI (add it in auto exec)
 ```
-loadstring(game:HttpGet("https://raw.githubusercontent.com/ItsXedy/xLUA-test/refs/heads/main/AnimationGemFarmUI"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/ItsXedy/xLUA-test/refs/heads/main/AnimationGemFarmUI.lua"))()
 ```
