@@ -12,7 +12,7 @@ local local_player = players.LocalPlayer
 if not game:IsLoaded() then 
 	game.Loaded:Wait() 
 	end
-local ALLOWED_PLACE_ID = 126242322737281
+local ALLOWED_PLACE_ID = 92988179331597
 if game.PlaceId ~= ALLOWED_PLACE_ID then
     return
 end
