@@ -16,12 +16,6 @@ local ALLOWED_PLACE_ID = 92988179331597
 if game.PlaceId ~= ALLOWED_PLACE_ID then
     return
 end
-
-task.spawn(function()
-    pcall(function()
-        loadstring(game:HttpGet("https://raw.githubusercontent.com/Bac0nHck/Scripts/refs/heads/main/BundleAnimations.lua"))()
-    end)
-end)
 local SAVE_FILE = "gem_farm_config.json"
 
 -- === Config & State ===
