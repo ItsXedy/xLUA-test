@@ -1,4 +1,4 @@
--- language: Lua 5.1 (Roblox) | runtime: Delta (Android) | Compact UI + Auto-Rejoin + Save Config
+-- language: Lua 5.1 (Roblox) | runtime: Delta (Android) | Compact UI + Auto-Rejoin + Save Config + Anti-AFK
 
 local players      = game:GetService("Players")
 local run_service  = game:GetService("RunService")
@@ -7,17 +7,22 @@ local uis          = game:GetService("UserInputService")
 local rep_storage  = game:GetService("ReplicatedStorage")
 local http_service = game:GetService("HttpService")
 local tp_service   = game:GetService("TeleportService")
+local vu           = game:GetService("VirtualUser")
 
 local local_player = players.LocalPlayer
-if not game:IsLoaded() then 
-	game.Loaded:Wait() 
-	end
+if not game:IsLoaded() then game.Loaded:Wait() end
+
 local ALLOWED_PLACE_ID = 92988179331597
 if game.PlaceId ~= ALLOWED_PLACE_ID then
     return
 end
 
-local SAVE_FILE    = "gem_farm_config.json"
+task.spawn(function()
+    pcall(function()
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/Bac0nHck/Scripts/refs/heads/main/BundleAnimations.lua"))()
+    end)
+end)
+local SAVE_FILE = "gem_farm_config.json"
 
 -- === Config & State ===
 local Config = {
@@ -31,6 +36,7 @@ local State = {
     rebirth   = false,
     playtime  = false,
     afk_zone  = false,
+    anti_afk  = false,
 }
 
 local Threads = {}
@@ -284,6 +290,29 @@ local function reset_character()
 end
 
 -- === Feature Routines ===
+local function stop_anti_afk()
+    if Connections.anti_afk then
+        Connections.anti_afk:Disconnect()
+        Connections.anti_afk = nil
+    end
+end
+
+local function start_anti_afk()
+    stop_anti_afk()
+    Connections.anti_afk = local_player.Idled:Connect(function()
+        if not State.anti_afk then return end
+        pcall(function()
+            vu:CaptureController()
+            vu:ClickButton2(Vector2.new())
+        end)
+        log_status("[anti-afk] prevented idle kick")
+    end)
+    log_status("[anti-afk] active")
+    while State.anti_afk do
+        task.wait(1)
+    end
+end
+
 local function sweep_checkpoints(is_rebirth_call)
     local checkpoints_folder = workspace:FindFirstChild("Checkpoints")
     local stage_stat = get_leaderstat("Stage")
@@ -469,11 +498,11 @@ local function farm_playtime_rewards()
 end
 
 local function park_in_afk_zone()
-    log_status("[afk] waiting for character...")
+    log_status("[afk] waiting for char...")
     local char = get_char()
     local hrp = char:WaitForChild("HumanoidRootPart")
 
-    log_status("[afk] scanning for AFKZONE...")
+    log_status("[afk] scanning...")
     local start = os.clock()
     local zone_part = nil
     while os.clock() - start < 30 and State.afk_zone do
@@ -509,6 +538,7 @@ local function park_in_afk_zone()
             State.afk_zone = false
             save_settings()
             if ToggleUpdaters.afk_zone then ToggleUpdaters.afk_zone() end
+            stop_anti_afk()
             if Connections.afk_hb then Connections.afk_hb:Disconnect() end
             if Connections.afk_respawn then Connections.afk_respawn:Disconnect() end
             log_status("[afk] target reached")
@@ -532,14 +562,13 @@ local function park_in_afk_zone()
         end
     end)
 
-    -- Keep coroutine alive while pinned so start_routine doesn't think the task finished
     while State.afk_zone do
         task.wait(1)
     end
 end
 
 -- === Compact UI Construction ===
-local FULL_H = 266
+local FULL_H = 298
 local MINI_H = 30
 local WIN_W  = 292
 
@@ -766,14 +795,13 @@ local function create_toggle(label_text, state_key, on_start, on_stop)
         sync_visual()
         if State[state_key] then
             start_routine()
-       else
+        else
             if Threads[state_key] then pcall(task.cancel, Threads[state_key]) end
             if on_stop then on_stop() end
             log_status(label_text .. " off")
         end
     end)
 
-    -- Apply saved state on launch
     sync_visual()
     if State[state_key] then
         start_routine()
@@ -791,6 +819,7 @@ create_toggle("Pin AFK Zone", "afk_zone", park_in_afk_zone, function()
     if Connections.afk_hb then Connections.afk_hb:Disconnect() end
     if Connections.afk_respawn then Connections.afk_respawn:Disconnect() end
 end)
+create_toggle("Anti AFK", "anti_afk", start_anti_afk, stop_anti_afk)
 
 -- 4. Compact Status Footer
 StatusLabel = Instance.new("TextLabel")
