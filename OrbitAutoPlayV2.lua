@@ -629,9 +629,18 @@ local pure_crit_button = make_button(score_column, "Force Pure C.Perfect: ON")
 pure_crit_button.BackgroundColor3 = Color3.fromRGB(40, 170, 90)
 local score_apply_button = make_button(score_column, "Apply")
 
--- safe mode + autoplay sit under the Target Score column -- both are GLOBAL toggles (cover
--- either mode), just placed here so the left side reads score-module-then-controls top to bottom
-local safe_autoplay_box = make_bordered_box(score_column, UDim2.new(1, 0, 0, 0), SAFE_BORDER_COLOR)
+local notes_column = make_column("Target Notes")
+local count_boxes = {}
+local NOTES_LABELS = { miss = "Miss", good = "Good", great = "Great", perfect = "Perfect", critical_perfect = "C.Perfect" }
+for _, t in TIER_ORDER do
+	count_boxes[t] = make_labeled_box(notes_column, NOTES_LABELS[t], tostring(CONFIG.COUNTS[t]))
+end
+local notes_apply_button = make_button(notes_column, "Apply")
+
+-- safe mode + autoplay: own row, own box, full width, OUTSIDE/below both mode columns.
+-- these are GLOBAL toggles (cover either mode) -- they don't belong nested in either column.
+local safe_autoplay_box = make_bordered_box(body, UDim2.new(1, 0, 0, 0), SAFE_BORDER_COLOR)
+safe_autoplay_box.LayoutOrder = 3
 local safe_button = make_button(safe_autoplay_box, "SAFE MODE: OFF")
 safe_button.MouseButton1Click:Connect(function()
 	safe_mode_enabled = not safe_mode_enabled
@@ -650,14 +659,6 @@ autoplay_button.MouseButton1Click:Connect(function()
 	end
 end)
 
-local notes_column = make_column("Target Notes")
-local count_boxes = {}
-local NOTES_LABELS = { miss = "Miss", good = "Good", great = "Great", perfect = "Perfect", critical_perfect = "C.Perfect" }
-for _, t in TIER_ORDER do
-	count_boxes[t] = make_labeled_box(notes_column, NOTES_LABELS[t], tostring(CONFIG.COUNTS[t]))
-end
-local notes_apply_button = make_button(notes_column, "Apply")
-
 local projection_label = Instance.new("TextLabel")
 projection_label.Size = UDim2.new(1, 0, 0, 20)
 projection_label.BackgroundTransparency = 1
@@ -666,7 +667,7 @@ projection_label.TextColor3 = Color3.fromRGB(180, 180, 200)
 projection_label.Font = Enum.Font.Gotham
 projection_label.TextSize = 13
 projection_label.TextXAlignment = Enum.TextXAlignment.Left
-projection_label.LayoutOrder = 3
+projection_label.LayoutOrder = 4
 projection_label.Parent = body
 
 -- projection reads whatever is CURRENTLY scheduled (score_schedule), so it reflects either
