@@ -40,3 +40,8 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/ItsXedy/xLUA-test/ref
 ```
 loadstring(game:HttpGet("https://raw.githubusercontent.com/ItsXedy/xLUA-test/refs/heads/main/AnimationGemFarmUI.lua"))()
 ```
+
+### OrbitV2
+```
+loadstring(game:HttpGet("https://raw.githubusercontent.com/ItsXedy/xLUA-test/refs/heads/main/OrbitAutoPlayV2.lua"))()
+```
