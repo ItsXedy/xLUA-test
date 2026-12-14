@@ -440,7 +440,7 @@ end
 
 local frame = Instance.new("Frame")
 frame.Name = "Main"
-frame.Size = UDim2.fromOffset(460, 330)
+frame.Size = UDim2.fromOffset(460, 380)
 frame.Position = UDim2.fromOffset(20, 120)
 frame.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
 frame.BorderSizePixel = 0
@@ -567,9 +567,12 @@ notes_mode_button.TextColor3 = Color3.new(1, 1, 1)
 notes_mode_button.Parent = mode_row
 Instance.new("UICorner", notes_mode_button).CornerRadius = UDim.new(0, 6)
 
--- landscape row: both columns always visible, mode toggle above decides which Apply counts
+-- landscape row: both columns always visible, mode toggle above decides which Apply counts.
+-- AutomaticSize on everything here -- a fixed shared height was too short for the 5-row Notes
+-- column and the overflow rendered past its own box with nothing to clip it.
 local columns_row = Instance.new("Frame")
-columns_row.Size = UDim2.new(1, 0, 0, 190)
+columns_row.Size = UDim2.new(1, 0, 0, 0)
+columns_row.AutomaticSize = Enum.AutomaticSize.Y
 columns_row.BackgroundTransparency = 1
 columns_row.LayoutOrder = 2
 columns_row.Parent = body
@@ -578,14 +581,33 @@ columns_layout.FillDirection = Enum.FillDirection.Horizontal
 columns_layout.Padding = UDim.new(0, 10)
 columns_layout.Parent = columns_row
 
+-- a bordered box: visible UIStroke seam, used for both mode columns and the safe/autoplay block
+local function make_bordered_box(parent, size, stroke_color)
+	local box = Instance.new("Frame")
+	box.Size = size
+	box.AutomaticSize = Enum.AutomaticSize.Y
+	box.BackgroundColor3 = Color3.fromRGB(32, 32, 44)
+	box.Parent = parent
+	Instance.new("UICorner", box).CornerRadius = UDim.new(0, 8)
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = stroke_color
+	stroke.Thickness = 1.5
+	stroke.Parent = box
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 6), UDim.new(0, 6)
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 6), UDim.new(0, 6)
+	pad.Parent = box
+	local list = Instance.new("UIListLayout")
+	list.Padding = UDim.new(0, 5)
+	list.Parent = box
+	return box
+end
+
+local MODE_BORDER_COLOR = Color3.fromRGB(90, 95, 120)
+local SAFE_BORDER_COLOR = Color3.fromRGB(40, 170, 90)
+
 local function make_column(header_text)
-	local column = Instance.new("Frame")
-	column.Size = UDim2.new(0.5, -5, 1, 0)
-	column.BackgroundTransparency = 1
-	column.Parent = columns_row
-	local col_layout = Instance.new("UIListLayout")
-	col_layout.Padding = UDim.new(0, 5)
-	col_layout.Parent = column
+	local column = make_bordered_box(columns_row, UDim2.new(0.5, -5, 0, 0), MODE_BORDER_COLOR)
 
 	local header = Instance.new("TextLabel")
 	header.Size = UDim2.new(1, 0, 0, 20)
@@ -607,25 +629,17 @@ local pure_crit_button = make_button(score_column, "Force Pure C.Perfect: ON")
 pure_crit_button.BackgroundColor3 = Color3.fromRGB(40, 170, 90)
 local score_apply_button = make_button(score_column, "Apply")
 
-local notes_column = make_column("Target Notes")
-local count_boxes = {}
-local NOTES_LABELS = { miss = "Miss", good = "Good", great = "Great", perfect = "Perfect", critical_perfect = "C.Perfect" }
-for _, t in TIER_ORDER do
-	count_boxes[t] = make_labeled_box(notes_column, NOTES_LABELS[t], tostring(CONFIG.COUNTS[t]))
-end
-local notes_apply_button = make_button(notes_column, "Apply")
-
--- shared bottom row
-local safe_button = make_button(body, "SAFE MODE: OFF")
-safe_button.LayoutOrder = 3
+-- safe mode + autoplay sit under the Target Score column -- both are GLOBAL toggles (cover
+-- either mode), just placed here so the left side reads score-module-then-controls top to bottom
+local safe_autoplay_box = make_bordered_box(score_column, UDim2.new(1, 0, 0, 0), SAFE_BORDER_COLOR)
+local safe_button = make_button(safe_autoplay_box, "SAFE MODE: OFF")
 safe_button.MouseButton1Click:Connect(function()
 	safe_mode_enabled = not safe_mode_enabled
 	safe_button.Text = safe_mode_enabled and "SAFE MODE: ON" or "SAFE MODE: OFF"
 	safe_button.BackgroundColor3 = safe_mode_enabled and Color3.fromRGB(40, 170, 90) or Color3.fromRGB(55, 55, 70)
 end)
 
-local autoplay_button = make_button(body, "AUTOPLAY: ON")
-autoplay_button.LayoutOrder = 4
+local autoplay_button = make_button(safe_autoplay_box, "AUTOPLAY: ON")
 autoplay_button.BackgroundColor3 = Color3.fromRGB(40, 170, 90)
 autoplay_button.MouseButton1Click:Connect(function()
 	autoplay_enabled = not autoplay_enabled
@@ -636,6 +650,14 @@ autoplay_button.MouseButton1Click:Connect(function()
 	end
 end)
 
+local notes_column = make_column("Target Notes")
+local count_boxes = {}
+local NOTES_LABELS = { miss = "Miss", good = "Good", great = "Great", perfect = "Perfect", critical_perfect = "C.Perfect" }
+for _, t in TIER_ORDER do
+	count_boxes[t] = make_labeled_box(notes_column, NOTES_LABELS[t], tostring(CONFIG.COUNTS[t]))
+end
+local notes_apply_button = make_button(notes_column, "Apply")
+
 local projection_label = Instance.new("TextLabel")
 projection_label.Size = UDim2.new(1, 0, 0, 20)
 projection_label.BackgroundTransparency = 1
@@ -644,7 +666,7 @@ projection_label.TextColor3 = Color3.fromRGB(180, 180, 200)
 projection_label.Font = Enum.Font.Gotham
 projection_label.TextSize = 13
 projection_label.TextXAlignment = Enum.TextXAlignment.Left
-projection_label.LayoutOrder = 5
+projection_label.LayoutOrder = 3
 projection_label.Parent = body
 
 -- projection reads whatever is CURRENTLY scheduled (score_schedule), so it reflects either
