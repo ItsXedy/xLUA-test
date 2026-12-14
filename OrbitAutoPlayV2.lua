@@ -31,7 +31,7 @@ local CONFIG = {
 	-- land literal critical_perfect only when true. when false, filler uses a wider window that
 	-- naturally splits between critical_perfect and perfect (cosmetic only, both coef 1.0, score
 	-- identical either way) for a less robotic-looking FAST/LATE spread.
-	COUNTS = { miss = 0, good = 0, great = 0, perfect = 0, critical_perfect = 0 }, -- notes mode
+	COUNTS = { miss = 0, good = 0, great = 0, perfect = 0, critical_perfect = 9999 }, -- notes mode
 	GOOD_HOLD_RELEASE_FRACTION = 0.2, -- holds scheduled "good" release this far into duration
 	LOOKAHEAD_SEC = 0.5,
 	HOLD_RELEASE_SLACK = 0.02,
@@ -57,6 +57,8 @@ local forced_hit_held = false
 local active_holds = {}
 local fired_ids = {}
 local connection = nil
+local update_projection = nil -- assigned once the UI builds the projection label; called after
+-- every schedule rebuild so it reflects whichever mode/toggle state is currently active
 
 -- note (table identity, never note.id -- chord notes reuse ids) -> scheduled result label:
 -- "critical_perfect" | "perfect" | "great" | "good" | "miss"
@@ -65,7 +67,7 @@ local score_schedule = {}
 ----------------------------------------------------------------
 -- scheduling: mode SCORE (budget-spend toward a target achievement%)
 ----------------------------------------------------------------
-local TIER_COEF = { critical_perfect = 1.0, perfect = 1.0, great = 0.8, good = 0.5, miss = 0.0 }
+local TIER_COEF = { critical_perfect = 1.0, perfect = 1.0, top = 1.0, great = 0.8, good = 0.5, miss = 0.0 }
 local TIER_LOSS_DESC = { "miss", "good", "great" } -- biggest loss first, budget-efficient best-fit
 
 local function shuffled_indices(n)
@@ -242,6 +244,9 @@ original_new_session = hookfunction(orbit_judge.newSession, function(notes)
 
 	if autoplay_enabled then
 		build_score_schedule(session)
+	end
+	if update_projection then
+		update_projection()
 	end
 
 	local mt = getmetatable(session)
@@ -435,7 +440,7 @@ end
 
 local frame = Instance.new("Frame")
 frame.Name = "Main"
-frame.Size = UDim2.fromOffset(240, 364)
+frame.Size = UDim2.fromOffset(460, 330)
 frame.Position = UDim2.fromOffset(20, 120)
 frame.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
 frame.BorderSizePixel = 0
@@ -500,48 +505,44 @@ local function make_button(parent, text, height)
 	return b
 end
 
-local function make_textbox(parent, placeholder, default_text)
+-- a labeled row: fixed-width label to the left, textbox filling the rest. fixes "which box is
+-- which" once a value isn't "" anymore -- placeholder text disappears the moment you type.
+local function make_labeled_box(parent, label_text, default_text)
+	local row = Instance.new("Frame")
+	row.Size = UDim2.new(1, 0, 0, 26)
+	row.BackgroundTransparency = 1
+	row.Parent = parent
+
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(0, 78, 1, 0)
+	label.BackgroundTransparency = 1
+	label.Text = label_text
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.Font = Enum.Font.Gotham
+	label.TextSize = 13
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.Parent = row
+
 	local box = Instance.new("TextBox")
-	box.Size = UDim2.new(1, 0, 0, 26)
+	box.Size = UDim2.new(1, -82, 1, 0)
+	box.Position = UDim2.fromOffset(82, 0)
 	box.BackgroundColor3 = Color3.fromRGB(45, 45, 58)
 	box.TextColor3 = Color3.new(1, 1, 1)
-	box.PlaceholderText = placeholder
 	box.Text = default_text
 	box.Font = Enum.Font.Gotham
 	box.TextSize = 13
 	box.ClearTextOnFocus = false
-	box.Parent = parent
+	box.Parent = row
 	Instance.new("UICorner", box).CornerRadius = UDim.new(0, 6)
+
 	return box
 end
 
--- safe mode toggle
-local safe_button = make_button(body, "SAFE MODE: OFF")
-safe_button.LayoutOrder = 1
-safe_button.MouseButton1Click:Connect(function()
-	safe_mode_enabled = not safe_mode_enabled
-	safe_button.Text = safe_mode_enabled and "SAFE MODE: ON" or "SAFE MODE: OFF"
-	safe_button.BackgroundColor3 = safe_mode_enabled and Color3.fromRGB(40, 170, 90) or Color3.fromRGB(55, 55, 70)
-end)
-
--- autoplay enable toggle
-local autoplay_button = make_button(body, "AUTOPLAY: ON")
-autoplay_button.LayoutOrder = 2
-autoplay_button.BackgroundColor3 = Color3.fromRGB(40, 170, 90)
-autoplay_button.MouseButton1Click:Connect(function()
-	autoplay_enabled = not autoplay_enabled
-	autoplay_button.Text = autoplay_enabled and "AUTOPLAY: ON" or "AUTOPLAY: OFF"
-	autoplay_button.BackgroundColor3 = autoplay_enabled and Color3.fromRGB(40, 170, 90) or Color3.fromRGB(170, 45, 45)
-	if not autoplay_enabled then
-		reset_forced_state()
-	end
-end)
-
--- mode row (mutually exclusive)
+-- mode row (mutually exclusive -- controls which column's Apply actually schedules)
 local mode_row = Instance.new("Frame")
 mode_row.Size = UDim2.new(1, 0, 0, 28)
 mode_row.BackgroundTransparency = 1
-mode_row.LayoutOrder = 3
+mode_row.LayoutOrder = 1
 mode_row.Parent = body
 local mode_layout = Instance.new("UIListLayout")
 mode_layout.FillDirection = Enum.FillDirection.Horizontal
@@ -566,55 +567,130 @@ notes_mode_button.TextColor3 = Color3.new(1, 1, 1)
 notes_mode_button.Parent = mode_row
 Instance.new("UICorner", notes_mode_button).CornerRadius = UDim.new(0, 6)
 
--- score panel
-local score_panel = Instance.new("Frame")
-score_panel.Size = UDim2.new(1, 0, 0, 128)
-score_panel.BackgroundTransparency = 1
-score_panel.LayoutOrder = 4
-score_panel.Parent = body
-local score_layout = Instance.new("UIListLayout")
-score_layout.Padding = UDim.new(0, 6)
-score_layout.Parent = score_panel
+-- landscape row: both columns always visible, mode toggle above decides which Apply counts
+local columns_row = Instance.new("Frame")
+columns_row.Size = UDim2.new(1, 0, 0, 190)
+columns_row.BackgroundTransparency = 1
+columns_row.LayoutOrder = 2
+columns_row.Parent = body
+local columns_layout = Instance.new("UIListLayout")
+columns_layout.FillDirection = Enum.FillDirection.Horizontal
+columns_layout.Padding = UDim.new(0, 10)
+columns_layout.Parent = columns_row
 
-local target_box = make_textbox(score_panel, "target % (0-101)", tostring(CONFIG.TARGET_ACHIEVEMENT))
-local allow_miss_button = make_button(score_panel, "Allow Misses: OFF")
-local pure_crit_button = make_button(score_panel, "Force Pure C.Perfect: ON")
-pure_crit_button.BackgroundColor3 = Color3.fromRGB(40, 170, 90)
-local score_apply_button = make_button(score_panel, "Apply")
+local function make_column(header_text)
+	local column = Instance.new("Frame")
+	column.Size = UDim2.new(0.5, -5, 1, 0)
+	column.BackgroundTransparency = 1
+	column.Parent = columns_row
+	local col_layout = Instance.new("UIListLayout")
+	col_layout.Padding = UDim.new(0, 5)
+	col_layout.Parent = column
 
--- notes panel
-local notes_panel = Instance.new("Frame")
-notes_panel.Size = UDim2.new(1, 0, 0, 190)
-notes_panel.BackgroundTransparency = 1
-notes_panel.LayoutOrder = 4
-notes_panel.Visible = false
-notes_panel.Parent = body
-local notes_layout = Instance.new("UIListLayout")
-notes_layout.Padding = UDim.new(0, 4)
-notes_layout.Parent = notes_panel
+	local header = Instance.new("TextLabel")
+	header.Size = UDim2.new(1, 0, 0, 20)
+	header.BackgroundTransparency = 1
+	header.Text = header_text
+	header.TextColor3 = Color3.fromRGB(180, 180, 200)
+	header.Font = Enum.Font.GothamBold
+	header.TextSize = 13
+	header.TextXAlignment = Enum.TextXAlignment.Left
+	header.Parent = column
 
-local count_boxes = {}
-for _, t in TIER_ORDER do
-	count_boxes[t] = make_textbox(notes_panel, t, tostring(CONFIG.COUNTS[t]))
+	return column
 end
-local notes_apply_button = make_button(notes_panel, "Apply")
+
+local score_column = make_column("Target Score")
+local target_box = make_labeled_box(score_column, "Score", tostring(CONFIG.TARGET_ACHIEVEMENT))
+local allow_miss_button = make_button(score_column, "Allow Misses: OFF")
+local pure_crit_button = make_button(score_column, "Force Pure C.Perfect: ON")
+pure_crit_button.BackgroundColor3 = Color3.fromRGB(40, 170, 90)
+local score_apply_button = make_button(score_column, "Apply")
+
+local notes_column = make_column("Target Notes")
+local count_boxes = {}
+local NOTES_LABELS = { miss = "Miss", good = "Good", great = "Great", perfect = "Perfect", critical_perfect = "C.Perfect" }
+for _, t in TIER_ORDER do
+	count_boxes[t] = make_labeled_box(notes_column, NOTES_LABELS[t], tostring(CONFIG.COUNTS[t]))
+end
+local notes_apply_button = make_button(notes_column, "Apply")
+
+-- shared bottom row
+local safe_button = make_button(body, "SAFE MODE: OFF")
+safe_button.LayoutOrder = 3
+safe_button.MouseButton1Click:Connect(function()
+	safe_mode_enabled = not safe_mode_enabled
+	safe_button.Text = safe_mode_enabled and "SAFE MODE: ON" or "SAFE MODE: OFF"
+	safe_button.BackgroundColor3 = safe_mode_enabled and Color3.fromRGB(40, 170, 90) or Color3.fromRGB(55, 55, 70)
+end)
+
+local autoplay_button = make_button(body, "AUTOPLAY: ON")
+autoplay_button.LayoutOrder = 4
+autoplay_button.BackgroundColor3 = Color3.fromRGB(40, 170, 90)
+autoplay_button.MouseButton1Click:Connect(function()
+	autoplay_enabled = not autoplay_enabled
+	autoplay_button.Text = autoplay_enabled and "AUTOPLAY: ON" or "AUTOPLAY: OFF"
+	autoplay_button.BackgroundColor3 = autoplay_enabled and Color3.fromRGB(40, 170, 90) or Color3.fromRGB(170, 45, 45)
+	if not autoplay_enabled then
+		reset_forced_state()
+	end
+end)
+
+local projection_label = Instance.new("TextLabel")
+projection_label.Size = UDim2.new(1, 0, 0, 20)
+projection_label.BackgroundTransparency = 1
+projection_label.Text = "Score Projection: --"
+projection_label.TextColor3 = Color3.fromRGB(180, 180, 200)
+projection_label.Font = Enum.Font.Gotham
+projection_label.TextSize = 13
+projection_label.TextXAlignment = Enum.TextXAlignment.Left
+projection_label.LayoutOrder = 5
+projection_label.Parent = body
+
+-- projection reads whatever is CURRENTLY scheduled (score_schedule), so it reflects either
+-- mode -- recomputed after every Apply / mode / Force Pure C.Perfect toggle that rebuilds it.
+update_projection = function()
+	if not live_session or live_session.finished then
+		projection_label.Text = "Score Projection: --"
+		return
+	end
+	local total_weight = live_session.score.totalWeight
+	if not total_weight or total_weight <= 0 then
+		projection_label.Text = "Score Projection: --"
+		return
+	end
+	local earned = 0
+	for _, note in live_session.notes do
+		local t = score_schedule[note] or "critical_perfect"
+		earned += note.cfg.scoreWeight * (TIER_COEF[t] or 0)
+	end
+	local pct = (earned / total_weight) * orbit_judge.MAX_ACHIEVEMENT
+	projection_label.Text = string.format("Score Projection: %.4f%%", pct)
+end
 
 local function refresh_mode_buttons()
 	local on_color, off_color = Color3.fromRGB(80, 90, 200), Color3.fromRGB(55, 55, 70)
 	score_mode_button.BackgroundColor3 = CONFIG.MODE == "score" and on_color or off_color
 	notes_mode_button.BackgroundColor3 = CONFIG.MODE == "notes" and on_color or off_color
-	score_panel.Visible = CONFIG.MODE == "score"
-	notes_panel.Visible = CONFIG.MODE == "notes"
 end
 refresh_mode_buttons()
+
+local function rebuild_and_refresh()
+	if live_session and not live_session.finished then
+		build_score_schedule(live_session)
+	end
+	update_projection()
+end
 
 score_mode_button.MouseButton1Click:Connect(function()
 	CONFIG.MODE = "score"
 	refresh_mode_buttons()
+	rebuild_and_refresh()
 end)
 notes_mode_button.MouseButton1Click:Connect(function()
 	CONFIG.MODE = "notes"
 	refresh_mode_buttons()
+	rebuild_and_refresh()
 end)
 
 allow_miss_button.MouseButton1Click:Connect(function()
@@ -627,17 +703,13 @@ pure_crit_button.MouseButton1Click:Connect(function()
 	CONFIG.PURE_CRIT = not CONFIG.PURE_CRIT
 	pure_crit_button.Text = CONFIG.PURE_CRIT and "Force Pure C.Perfect: ON" or "Force Pure C.Perfect: OFF"
 	pure_crit_button.BackgroundColor3 = CONFIG.PURE_CRIT and Color3.fromRGB(40, 170, 90) or Color3.fromRGB(55, 55, 70)
-	if live_session and not live_session.finished then
-		build_score_schedule(live_session)
-	end
+	rebuild_and_refresh()
 end)
 
 score_apply_button.MouseButton1Click:Connect(function()
 	CONFIG.TARGET_ACHIEVEMENT = math.clamp(tonumber(target_box.Text) or CONFIG.TARGET_ACHIEVEMENT, 0, orbit_judge.MAX_ACHIEVEMENT)
 	target_box.Text = tostring(CONFIG.TARGET_ACHIEVEMENT)
-	if live_session and not live_session.finished then
-		build_score_schedule(live_session)
-	end
+	rebuild_and_refresh()
 end)
 
 notes_apply_button.MouseButton1Click:Connect(function()
@@ -645,9 +717,7 @@ notes_apply_button.MouseButton1Click:Connect(function()
 		CONFIG.COUNTS[t] = math.max(0, math.floor(tonumber(count_boxes[t].Text) or 0))
 		count_boxes[t].Text = tostring(CONFIG.COUNTS[t])
 	end
-	if live_session and not live_session.finished then
-		build_score_schedule(live_session)
-	end
+	rebuild_and_refresh()
 end)
 
 -- minimize
@@ -656,7 +726,7 @@ local expanded_size = frame.Size
 minimize_button.MouseButton1Click:Connect(function()
 	minimized = not minimized
 	body.Visible = not minimized
-	frame.Size = minimized and UDim2.fromOffset(240, 36) or expanded_size
+	frame.Size = minimized and UDim2.fromOffset(460, 36) or expanded_size
 end)
 
 -- drag (title bar)
