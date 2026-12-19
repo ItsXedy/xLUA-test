@@ -433,6 +433,7 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "OrbitAutoPlayGui"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.DisplayOrder = 10000
 local ok_parent = pcall(function()
 	gui.Parent = game:GetService("CoreGui")
 end)
@@ -447,6 +448,7 @@ frame.AutomaticSize = Enum.AutomaticSize.Y
 frame.Position = UDim2.fromOffset(20, 180)
 frame.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
 frame.BorderSizePixel = 0
+frame.Active = true
 frame.Parent = gui
 Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 10)
 
@@ -454,6 +456,7 @@ local title_bar = Instance.new("Frame")
 title_bar.Size = UDim2.new(1, 0, 0, 32)
 title_bar.BackgroundColor3 = Color3.fromRGB(40, 40, 55)
 title_bar.BorderSizePixel = 0
+title_bar.Active = true
 title_bar.Parent = frame
 Instance.new("UICorner", title_bar).CornerRadius = UDim.new(0, 10)
 
