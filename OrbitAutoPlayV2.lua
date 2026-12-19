@@ -762,11 +762,15 @@ end)
 
 -- minimize
 local minimized = false
-local expanded_size = frame.Size
 minimize_button.MouseButton1Click:Connect(function()
 	minimized = not minimized
 	body.Visible = not minimized
-	frame.Size = minimized and UDim2.fromOffset(460, 36) or expanded_size
+	if minimized then
+		frame.AutomaticSize = Enum.AutomaticSize.None
+		frame.Size = UDim2.fromOffset(frame.AbsoluteSize.X, 20)
+	else
+		frame.AutomaticSize = Enum.AutomaticSize.Y
+	end
 end)
 
 -- drag (title bar) -- tracked on UserInputService so the drag survives the pointer crossing
