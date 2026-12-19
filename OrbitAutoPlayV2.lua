@@ -246,7 +246,9 @@ original_new_session = hookfunction(orbit_judge.newSession, function(notes)
 		build_score_schedule(session)
 	end
 	if update_projection then
-		update_projection()
+		task.spawn(update_projection) -- newSession runs on the game's calling thread, which lacks
+		-- the Instance capability; task.spawn drops this onto your own executor thread before
+		-- touching projection_label
 	end
 
 	local mt = getmetatable(session)
@@ -440,66 +442,66 @@ end
 
 local frame = Instance.new("Frame")
 frame.Name = "Main"
-frame.Size = UDim2.fromOffset(300, 250)
-frame.Position = UDim2.fromOffset(10, 80)
+frame.Size = UDim2.fromOffset(460, 380)
+frame.Position = UDim2.fromOffset(20, 120)
 frame.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
 frame.BorderSizePixel = 0
 frame.Parent = gui
 Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 10)
 
 local title_bar = Instance.new("Frame")
-title_bar.Size = UDim2.new(1, 0, 0, 26)
+title_bar.Size = UDim2.new(1, 0, 0, 32)
 title_bar.BackgroundColor3 = Color3.fromRGB(40, 40, 55)
 title_bar.BorderSizePixel = 0
 title_bar.Parent = frame
 Instance.new("UICorner", title_bar).CornerRadius = UDim.new(0, 10)
 
 local title_label = Instance.new("TextLabel")
-title_label.Size = UDim2.new(1, -56, 1, 0)
+title_label.Size = UDim2.new(1, -72, 1, 0)
 title_label.Position = UDim2.fromOffset(10, 0)
 title_label.BackgroundTransparency = 1
 title_label.Text = "Orbit AutoPlay"
 title_label.TextColor3 = Color3.new(1, 1, 1)
 title_label.Font = Enum.Font.GothamBold
-title_label.TextSize = 12
+title_label.TextSize = 15
 title_label.TextXAlignment = Enum.TextXAlignment.Left
 title_label.Parent = title_bar
 
 local function make_title_button(text, pos_x)
 	local b = Instance.new("TextButton")
-	b.Size = UDim2.fromOffset(22, 18)
+	b.Size = UDim2.fromOffset(28, 24)
 	b.Position = UDim2.new(1, pos_x, 0.5, -12)
 	b.BackgroundColor3 = Color3.fromRGB(55, 55, 70)
 	b.Text = text
 	b.TextColor3 = Color3.new(1, 1, 1)
 	b.Font = Enum.Font.GothamBold
-	b.TextSize = 11
+	b.TextSize = 14
 	b.Parent = title_bar
 	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
 	return b
 end
 
-local minimize_button = make_title_button("_", -52)
-local destroy_button = make_title_button("X", -27)
+local minimize_button = make_title_button("_", -68)
+local destroy_button = make_title_button("X", -36)
 
 local body = Instance.new("Frame")
-body.Size = UDim2.new(1, -12, 1, -34)
-body.Position = UDim2.fromOffset(6, 30)
+body.Size = UDim2.new(1, -16, 1, -42)
+body.Position = UDim2.fromOffset(8, 38)
 body.BackgroundTransparency = 1
 body.Parent = frame
 
 local layout = Instance.new("UIListLayout")
-layout.Padding = UDim.new(0, 4)
+layout.Padding = UDim.new(0, 6)
 layout.Parent = body
 
 local function make_button(parent, text, height)
 	local b = Instance.new("TextButton")
-	b.Size = UDim2.new(1, 0, 0, height or 22)
+	b.Size = UDim2.new(1, 0, 0, height or 28)
 	b.BackgroundColor3 = Color3.fromRGB(55, 55, 70)
 	b.Text = text
 	b.TextColor3 = Color3.new(1, 1, 1)
 	b.Font = Enum.Font.GothamBold
-	b.TextSize = 11
+	b.TextSize = 14
 	b.Parent = parent
 	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
 	return b
@@ -509,28 +511,28 @@ end
 -- which" once a value isn't "" anymore -- placeholder text disappears the moment you type.
 local function make_labeled_box(parent, label_text, default_text)
 	local row = Instance.new("Frame")
-	row.Size = UDim2.new(1, 0, 0, 20)
+	row.Size = UDim2.new(1, 0, 0, 26)
 	row.BackgroundTransparency = 1
 	row.Parent = parent
 
 	local label = Instance.new("TextLabel")
-	label.Size = UDim2.new(0, 58, 1, 0)
+	label.Size = UDim2.new(0, 78, 1, 0)
 	label.BackgroundTransparency = 1
 	label.Text = label_text
 	label.TextColor3 = Color3.new(1, 1, 1)
 	label.Font = Enum.Font.Gotham
-	label.TextSize = 11
+	label.TextSize = 13
 	label.TextXAlignment = Enum.TextXAlignment.Left
 	label.Parent = row
 
 	local box = Instance.new("TextBox")
-	box.Size = UDim2.new(1, -62, 1, 0)
-	box.Position = UDim2.fromOffset(62, 0)
+	box.Size = UDim2.new(1, -82, 1, 0)
+	box.Position = UDim2.fromOffset(82, 0)
 	box.BackgroundColor3 = Color3.fromRGB(45, 45, 58)
 	box.TextColor3 = Color3.new(1, 1, 1)
 	box.Text = default_text
 	box.Font = Enum.Font.Gotham
-	box.TextSize = 11
+	box.TextSize = 13
 	box.ClearTextOnFocus = false
 	box.Parent = row
 	Instance.new("UICorner", box).CornerRadius = UDim.new(0, 6)
@@ -540,7 +542,7 @@ end
 
 -- mode row (mutually exclusive -- controls which column's Apply actually schedules)
 local mode_row = Instance.new("Frame")
-mode_row.Size = UDim2.new(1, 0, 0, 22)
+mode_row.Size = UDim2.new(1, 0, 0, 28)
 mode_row.BackgroundTransparency = 1
 mode_row.LayoutOrder = 1
 mode_row.Parent = body
@@ -553,7 +555,7 @@ local score_mode_button = Instance.new("TextButton")
 score_mode_button.Size = UDim2.new(0.5, -3, 1, 0)
 score_mode_button.Text = "Target Score"
 score_mode_button.Font = Enum.Font.GothamBold
-score_mode_button.TextSize = 11
+score_mode_button.TextSize = 13
 score_mode_button.TextColor3 = Color3.new(1, 1, 1)
 score_mode_button.Parent = mode_row
 Instance.new("UICorner", score_mode_button).CornerRadius = UDim.new(0, 6)
@@ -562,7 +564,7 @@ local notes_mode_button = Instance.new("TextButton")
 notes_mode_button.Size = UDim2.new(0.5, -3, 1, 0)
 notes_mode_button.Text = "Target Notes"
 notes_mode_button.Font = Enum.Font.GothamBold
-notes_mode_button.TextSize = 11
+notes_mode_button.TextSize = 13
 notes_mode_button.TextColor3 = Color3.new(1, 1, 1)
 notes_mode_button.Parent = mode_row
 Instance.new("UICorner", notes_mode_button).CornerRadius = UDim.new(0, 6)
@@ -578,7 +580,7 @@ columns_row.LayoutOrder = 2
 columns_row.Parent = body
 local columns_layout = Instance.new("UIListLayout")
 columns_layout.FillDirection = Enum.FillDirection.Horizontal
-columns_layout.Padding = UDim.new(0, 6)
+columns_layout.Padding = UDim.new(0, 10)
 columns_layout.Parent = columns_row
 
 -- a bordered box: visible UIStroke seam, used for both mode columns and the safe/autoplay block
@@ -594,11 +596,11 @@ local function make_bordered_box(parent, size, stroke_color)
 	stroke.Thickness = 1.5
 	stroke.Parent = box
 	local pad = Instance.new("UIPadding")
-	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 4), UDim.new(0, 4)
-	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 4), UDim.new(0, 4)
+	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 6), UDim.new(0, 6)
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 6), UDim.new(0, 6)
 	pad.Parent = box
 	local list = Instance.new("UIListLayout")
-	list.Padding = UDim.new(0, 3)
+	list.Padding = UDim.new(0, 5)
 	list.Parent = box
 	return box
 end
@@ -610,12 +612,12 @@ local function make_column(header_text)
 	local column = make_bordered_box(columns_row, UDim2.new(0.5, -5, 0, 0), MODE_BORDER_COLOR)
 
 	local header = Instance.new("TextLabel")
-	header.Size = UDim2.new(1, 0, 0, 16)
+	header.Size = UDim2.new(1, 0, 0, 20)
 	header.BackgroundTransparency = 1
 	header.Text = header_text
 	header.TextColor3 = Color3.fromRGB(180, 180, 200)
 	header.Font = Enum.Font.GothamBold
-	header.TextSize = 11
+	header.TextSize = 13
 	header.TextXAlignment = Enum.TextXAlignment.Left
 	header.Parent = column
 
@@ -629,18 +631,9 @@ local pure_crit_button = make_button(score_column, "Force Pure C.Perfect: ON")
 pure_crit_button.BackgroundColor3 = Color3.fromRGB(40, 170, 90)
 local score_apply_button = make_button(score_column, "Apply")
 
-local notes_column = make_column("Target Notes")
-local count_boxes = {}
-local NOTES_LABELS = { miss = "Miss", good = "Good", great = "Great", perfect = "Perfect", critical_perfect = "C.Perfect" }
-for _, t in TIER_ORDER do
-	count_boxes[t] = make_labeled_box(notes_column, NOTES_LABELS[t], tostring(CONFIG.COUNTS[t]))
-end
-local notes_apply_button = make_button(notes_column, "Apply")
-
--- safe mode + autoplay: own row, own box, full width, OUTSIDE/below both mode columns.
--- these are GLOBAL toggles (cover either mode) -- they don't belong nested in either column.
-local safe_autoplay_box = make_bordered_box(body, UDim2.new(1, 0, 0, 0), SAFE_BORDER_COLOR)
-safe_autoplay_box.LayoutOrder = 3
+-- safe mode + autoplay sit under the Target Score column -- both are GLOBAL toggles (cover
+-- either mode), just placed here so the left side reads score-module-then-controls top to bottom
+local safe_autoplay_box = make_bordered_box(score_column, UDim2.new(1, 0, 0, 0), SAFE_BORDER_COLOR)
 local safe_button = make_button(safe_autoplay_box, "SAFE MODE: OFF")
 safe_button.MouseButton1Click:Connect(function()
 	safe_mode_enabled = not safe_mode_enabled
@@ -659,15 +652,23 @@ autoplay_button.MouseButton1Click:Connect(function()
 	end
 end)
 
+local notes_column = make_column("Target Notes")
+local count_boxes = {}
+local NOTES_LABELS = { miss = "Miss", good = "Good", great = "Great", perfect = "Perfect", critical_perfect = "C.Perfect" }
+for _, t in TIER_ORDER do
+	count_boxes[t] = make_labeled_box(notes_column, NOTES_LABELS[t], tostring(CONFIG.COUNTS[t]))
+end
+local notes_apply_button = make_button(notes_column, "Apply")
+
 local projection_label = Instance.new("TextLabel")
-projection_label.Size = UDim2.new(1, 0, 0, 16)
+projection_label.Size = UDim2.new(1, 0, 0, 20)
 projection_label.BackgroundTransparency = 1
 projection_label.Text = "Score Projection: --"
 projection_label.TextColor3 = Color3.fromRGB(180, 180, 200)
 projection_label.Font = Enum.Font.Gotham
-projection_label.TextSize = 11
+projection_label.TextSize = 13
 projection_label.TextXAlignment = Enum.TextXAlignment.Left
-projection_label.LayoutOrder = 4
+projection_label.LayoutOrder = 3
 projection_label.Parent = body
 
 -- projection reads whatever is CURRENTLY scheduled (score_schedule), so it reflects either
@@ -749,7 +750,7 @@ local expanded_size = frame.Size
 minimize_button.MouseButton1Click:Connect(function()
 	minimized = not minimized
 	body.Visible = not minimized
-	frame.Size = minimized and UDim2.fromOffset(300, 28) or expanded_size
+	frame.Size = minimized and UDim2.fromOffset(460, 36) or expanded_size
 end)
 
 -- drag (title bar)
