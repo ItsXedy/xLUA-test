@@ -443,8 +443,7 @@ end
 
 local frame = Instance.new("Frame")
 frame.Name = "Main"
-frame.Size = UDim2.fromOffset(460, 0)
-frame.AutomaticSize = Enum.AutomaticSize.Y
+frame.Size = UDim2.fromOffset(460, 460)
 frame.Position = UDim2.fromOffset(20, 180)
 frame.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
 frame.BorderSizePixel = 0
@@ -489,8 +488,7 @@ local minimize_button = make_title_button("_", -68)
 local destroy_button = make_title_button("X", -36)
 
 local body = Instance.new("Frame")
-body.Size = UDim2.new(1, -16, 0, 0)
-body.AutomaticSize = Enum.AutomaticSize.Y
+body.Size = UDim2.new(1, -16, 1, -42)
 body.Position = UDim2.fromOffset(8, 38)
 body.BackgroundTransparency = 1
 body.Parent = frame
@@ -769,25 +767,31 @@ minimize_button.MouseButton1Click:Connect(function()
 	frame.Size = minimized and UDim2.fromOffset(460, 36) or expanded_size
 end)
 
--- drag (title bar)
+-- drag (title bar) -- tracked on UserInputService so the drag survives the pointer crossing
+-- over any other GUI object mid-move; title_bar-local InputChanged dies the instant that happens
+local user_input = game:GetService("UserInputService")
 do
-	local dragging, drag_start, start_pos = false, nil, nil
+	local dragging, drag_input_type, drag_start, start_pos = false, nil, nil, nil
+
 	title_bar.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			dragging = true
+			drag_input_type = input.UserInputType
 			drag_start = input.Position
 			start_pos = frame.Position
-			input.Changed:Connect(function()
-				if input.UserInputState == Enum.UserInputState.End then
-					dragging = false
-				end
-			end)
 		end
 	end)
-	title_bar.InputChanged:Connect(function(input)
-		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+
+	user_input.InputChanged:Connect(function(input)
+		if dragging and input.UserInputType == drag_input_type then
 			local delta = input.Position - drag_start
 			frame.Position = UDim2.fromOffset(start_pos.X.Offset + delta.X, start_pos.Y.Offset + delta.Y)
+		end
+	end)
+
+	user_input.InputEnded:Connect(function(input)
+		if dragging and input.UserInputType == drag_input_type then
+			dragging = false
 		end
 	end)
 end
