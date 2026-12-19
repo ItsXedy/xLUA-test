@@ -442,7 +442,8 @@ end
 
 local frame = Instance.new("Frame")
 frame.Name = "Main"
-frame.Size = UDim2.fromOffset(460, 380)
+frame.Size = UDim2.fromOffset(460, 0)
+frame.AutomaticSize = Enum.AutomaticSize.Y
 frame.Position = UDim2.fromOffset(20, 120)
 frame.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
 frame.BorderSizePixel = 0
@@ -485,7 +486,8 @@ local minimize_button = make_title_button("_", -68)
 local destroy_button = make_title_button("X", -36)
 
 local body = Instance.new("Frame")
-body.Size = UDim2.new(1, -16, 1, -42)
+body.Size = UDim2.new(1, -16, 0, 0)
+body.AutomaticSize = Enum.AutomaticSize.Y
 body.Position = UDim2.fromOffset(8, 38)
 body.BackgroundTransparency = 1
 body.Parent = frame
@@ -493,6 +495,10 @@ body.Parent = frame
 local layout = Instance.new("UIListLayout")
 layout.Padding = UDim.new(0, 6)
 layout.Parent = body
+
+local body_pad = Instance.new("UIPadding")
+body_pad.PaddingBottom = UDim.new(0, 8)
+body_pad.Parent = body
 
 local function make_button(parent, text, height)
 	local b = Instance.new("TextButton")
@@ -630,10 +636,6 @@ local allow_miss_button = make_button(score_column, "Allow Misses: OFF")
 local pure_crit_button = make_button(score_column, "Force Pure C.Perfect: ON")
 pure_crit_button.BackgroundColor3 = Color3.fromRGB(40, 170, 90)
 local score_apply_button = make_button(score_column, "Apply")
-
--- safe mode + autoplay sit under the Target Score column -- both are GLOBAL toggles (cover
--- either mode), just placed here so the left side reads score-module-then-controls top to bottom
-local safe_autoplay_box = make_bordered_box(score_column, UDim2.new(1, 0, 0, 0), SAFE_BORDER_COLOR)
 local safe_button = make_button(safe_autoplay_box, "SAFE MODE: OFF")
 safe_button.MouseButton1Click:Connect(function()
 	safe_mode_enabled = not safe_mode_enabled
@@ -660,6 +662,16 @@ for _, t in TIER_ORDER do
 end
 local notes_apply_button = make_button(notes_column, "Apply")
 
+-- safe mode + autoplay: GLOBAL toggles (cover either mode), own full-width row under both
+-- columns -- not nested inside Target Score, which only clipped it and read as score-only.
+local safe_autoplay_row = Instance.new("Frame")
+safe_autoplay_row.Size = UDim2.new(1, 0, 0, 0)
+safe_autoplay_row.AutomaticSize = Enum.AutomaticSize.Y
+safe_autoplay_row.BackgroundTransparency = 1
+safe_autoplay_row.LayoutOrder = 3
+safe_autoplay_row.Parent = body
+local safe_autoplay_box = make_bordered_box(safe_autoplay_row, UDim2.new(1, 0, 0, 0), SAFE_BORDER_COLOR)
+
 local projection_label = Instance.new("TextLabel")
 projection_label.Size = UDim2.new(1, 0, 0, 20)
 projection_label.BackgroundTransparency = 1
@@ -668,7 +680,7 @@ projection_label.TextColor3 = Color3.fromRGB(180, 180, 200)
 projection_label.Font = Enum.Font.Gotham
 projection_label.TextSize = 13
 projection_label.TextXAlignment = Enum.TextXAlignment.Left
-projection_label.LayoutOrder = 3
+projection_label.LayoutOrder = 4
 projection_label.Parent = body
 
 -- projection reads whatever is CURRENTLY scheduled (score_schedule), so it reflects either
