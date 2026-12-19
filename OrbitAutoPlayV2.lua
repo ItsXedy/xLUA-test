@@ -444,7 +444,7 @@ local frame = Instance.new("Frame")
 frame.Name = "Main"
 frame.Size = UDim2.fromOffset(460, 0)
 frame.AutomaticSize = Enum.AutomaticSize.Y
-frame.Position = UDim2.fromOffset(20, 120)
+frame.Position = UDim2.fromOffset(20, 180)
 frame.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
 frame.BorderSizePixel = 0
 frame.Parent = gui
@@ -636,23 +636,6 @@ local allow_miss_button = make_button(score_column, "Allow Misses: OFF")
 local pure_crit_button = make_button(score_column, "Force Pure C.Perfect: ON")
 pure_crit_button.BackgroundColor3 = Color3.fromRGB(40, 170, 90)
 local score_apply_button = make_button(score_column, "Apply")
-local safe_button = make_button(safe_autoplay_box, "SAFE MODE: OFF")
-safe_button.MouseButton1Click:Connect(function()
-	safe_mode_enabled = not safe_mode_enabled
-	safe_button.Text = safe_mode_enabled and "SAFE MODE: ON" or "SAFE MODE: OFF"
-	safe_button.BackgroundColor3 = safe_mode_enabled and Color3.fromRGB(40, 170, 90) or Color3.fromRGB(55, 55, 70)
-end)
-
-local autoplay_button = make_button(safe_autoplay_box, "AUTOPLAY: ON")
-autoplay_button.BackgroundColor3 = Color3.fromRGB(40, 170, 90)
-autoplay_button.MouseButton1Click:Connect(function()
-	autoplay_enabled = not autoplay_enabled
-	autoplay_button.Text = autoplay_enabled and "AUTOPLAY: ON" or "AUTOPLAY: OFF"
-	autoplay_button.BackgroundColor3 = autoplay_enabled and Color3.fromRGB(40, 170, 90) or Color3.fromRGB(170, 45, 45)
-	if not autoplay_enabled then
-		reset_forced_state()
-	end
-end)
 
 local notes_column = make_column("Target Notes")
 local count_boxes = {}
@@ -671,6 +654,24 @@ safe_autoplay_row.BackgroundTransparency = 1
 safe_autoplay_row.LayoutOrder = 3
 safe_autoplay_row.Parent = body
 local safe_autoplay_box = make_bordered_box(safe_autoplay_row, UDim2.new(1, 0, 0, 0), SAFE_BORDER_COLOR)
+
+local safe_button = make_button(safe_autoplay_box, "SAFE MODE: OFF")
+safe_button.MouseButton1Click:Connect(function()
+	safe_mode_enabled = not safe_mode_enabled
+	safe_button.Text = safe_mode_enabled and "SAFE MODE: ON" or "SAFE MODE: OFF"
+	safe_button.BackgroundColor3 = safe_mode_enabled and Color3.fromRGB(40, 170, 90) or Color3.fromRGB(55, 55, 70)
+end)
+
+local autoplay_button = make_button(safe_autoplay_box, "AUTOPLAY: ON")
+autoplay_button.BackgroundColor3 = Color3.fromRGB(40, 170, 90)
+autoplay_button.MouseButton1Click:Connect(function()
+	autoplay_enabled = not autoplay_enabled
+	autoplay_button.Text = autoplay_enabled and "AUTOPLAY: ON" or "AUTOPLAY: OFF"
+	autoplay_button.BackgroundColor3 = autoplay_enabled and Color3.fromRGB(40, 170, 90) or Color3.fromRGB(170, 45, 45)
+	if not autoplay_enabled then
+		reset_forced_state()
+	end
+end)
 
 local projection_label = Instance.new("TextLabel")
 projection_label.Size = UDim2.new(1, 0, 0, 20)
